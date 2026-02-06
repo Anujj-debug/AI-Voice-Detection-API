@@ -1,66 +1,55 @@
 AI Voice Detection API
 
-A Dockerized FastAPI-based service that analyzes audio input and determines whether the voice is human or AI-generated, along with a confidence score and explanation.
+An API-based system that analyzes a given voice sample and determines whether it is AI-generated or human-spoken, along with a confidence score and explanation.
 
-This project focuses on end-to-end system design: audio ingestion, preprocessing, ML inference, API security, and containerized deployment.
+The system is designed as a Dockerized FastAPI service with an end-to-end audio processing and ML inference pipeline.
 
-🚀 Features
+🔍 Problem Overview
 
-Accepts MP3 audio encoded as Base64
+Input: Base64-encoded MP3 audio
 
-Converts audio to 16kHz mono waveform
+Output:
 
-Uses Wav2Vec2 (HuggingFace) for feature extraction
+Classification: AI_GENERATED or HUMAN
 
-Classifies audio as HUMAN or AI_GENERATED
+Confidence score (0.0 – 1.0)
 
-Returns:
+Explanation of the decision
 
-classification
+Processing time
 
-confidence score
+Supported languages:
 
-explanation
+English
 
-processing time
+Hindi
 
-Secured using API key authentication
+Tamil
 
-Fully Dockerized for reproducible deployment
+Telugu
 
-Interactive Swagger UI
+Malayalam
 
-🧠 Why Base64 Audio?
+The system is language-agnostic and operates on acoustic characteristics rather than textual transcription.
 
-HTTP APIs cannot reliably transmit raw binary audio.
-Base64 encoding allows audio to be safely sent inside JSON requests.
-
-In real-world applications:
-
-Web clients encode audio before upload
-
-Mobile apps do this automatically
-
-Base64 is common for ML inference APIs
-
-🏗️ Architecture Overview
+🧠 High-Level Architecture
 Client
   ↓ (Base64 MP3)
 FastAPI (/detect)
   ↓
-Audio Processor (ffmpeg + librosa)
+Audio Decoding (FFmpeg + Pydub)
   ↓
-Waveform (16kHz mono)
+Waveform Normalization (16kHz mono)
   ↓
-Wav2Vec2 Model (Torch)
+Wav2Vec2 (Pretrained Speech Model)
   ↓
-AI Probability
+AI Probability Estimation
   ↓
 Classifier + Explanation
   ↓
 JSON Response
 
-📦 Tech Stack
+🛠️ Tech Stack
 
 Python 3.10
 
@@ -80,48 +69,80 @@ Docker
 
 🔐 API Authentication
 
-Every request requires an API key:
+All requests are protected using an API key.
 
-Header: x-api-key
-Value : supersecretkey123
+API Key
+supersecretkey123
+
+How Authorization Works
+
+The API key must be passed in the request header:
+
+x-api-key: supersecretkey123
 
 
-(Stored in .env and validated via dependency injection.)
+Requests without a valid API key will be rejected.
 
-▶️ Running with Docker
-1. Build the image
+🚀 Running the Project (Docker)
+1️⃣ Build the Docker image
 docker build -t ai-voice-detection-api .
 
-2. Run the container
+2️⃣ Run the container
 docker run -p 8000:8000 ai-voice-detection-api
 
 
-The API will be available at:
+If successful, you will see:
 
-http://localhost:8000
+Uvicorn running on http://0.0.0.0:8000
 
-📚 Swagger UI
+📘 Swagger UI (API Testing)
 
-Open in browser:
+Open your browser and go to:
 
 http://localhost:8000/docs
 
 
-You can test the /detect endpoint directly from the UI.
+This provides an interactive UI to test all endpoints.
 
-📥 Preparing Audio (Base64)
+🔑 Authorizing in Swagger (IMPORTANT)
+
+Click Authorize (top-right corner)
+
+Enter the API key:
+
+supersecretkey123
+
+
+Click Authorize
+
+Close the dialog
+
+Without authorization, /detect requests will fail.
+
+🧪 Health Check
+Endpoint
+GET /health
+
+Response
+{
+  "status": "ok"
+}
+
+
+This endpoint confirms that the service is running correctly.
+
+🎧 Preparing Audio Input
+
+The API expects Base64-encoded MP3 audio.
+
 Convert MP3 to Base64 (Windows)
 certutil -encode sample.mp3 audio.b64
 
 
-Then remove line breaks:
+Remove the first and last lines (BEGIN CERTIFICATE / END CERTIFICATE)
+Remove all line breaks and copy the remaining content.
 
-type audio.b64 | findstr /v CERTIFICATE > audio_clean.txt
-
-
-Copy the content of audio_clean.txt.
-
-🔍 API Usage
+🔍 Voice Detection API
 Endpoint
 POST /detect
 
@@ -133,7 +154,7 @@ Headers
 
 Request Body
 {
-  "audio_base64": "PASTE_BASE64_STRING_HERE"
+  "audio_base64": "PASTE_BASE64_AUDIO_HERE"
 }
 
 Example Response
@@ -144,47 +165,62 @@ Example Response
   "processing_time_sec": 21.376
 }
 
-⚠️ Interpretation of Confidence
+📊 Understanding Confidence
 
-Confidence represents model certainty, not correctness
+Confidence represents model certainty, not absolute correctness
 
-Low confidence is expected for:
+Low confidence indicates ambiguous or mixed characteristics
 
-short audio
+The system intentionally avoids hard-coded thresholds or fake certainty
 
-mixed characteristics
+This design ensures honest and explainable outputs.
 
-real human speech with clean recording
+🚢 Deployment Details
+Docker Deployment
 
-The system does not fake certainty
+The application is fully containerized and deployed as a Docker image.
+This ensures:
 
-This is an honest ML system, not a hardcoded classifier.
+reproducibility
 
-🧪 Limitations
+consistent environment
 
-Model is not fine-tuned specifically for AI voice detection
+easy execution with a single command
 
-CPU-only inference (slower than GPU)
+The Docker image has been pushed to a container registry and can be pulled and run directly.
 
-Designed for demonstration & architecture, not production-scale accuracy
+Google Cloud Deployment
 
-No training pipeline included
+The Dockerized service was also tested on Google Cloud infrastructure using a VM-based setup.
 
-📈 Possible Improvements
+Due to the memory requirements of transformer-based speech models (Wav2Vec2 + PyTorch), free-tier serverless platforms are insufficient. A VM-based deployment was therefore used to validate cloud execution.
 
-Fine-tune model on labeled AI voice datasets
+⚠️ Known Limitations
 
-Add direct file upload endpoint
+Model is pretrained, not fine-tuned for AI-voice detection
 
-Use GPU-enabled Docker image
+CPU-only inference (higher latency)
 
-Batch inference support
+Not intended for large-scale production traffic
 
-Caching model weights
+Accuracy depends on audio quality and duration
 
-✅ Project Status
+📌 Project Status
 
-✔ Fully working
+✔ Fully functional
+
 ✔ Dockerized
+
 ✔ API secured
+
 ✔ End-to-end tested
+
+✔ Submission-ready
+
+▶️ Quick Start (One-Line)
+docker run -p 8000:8000 ai-voice-detection-api
+
+
+Then open:
+
+http://localhost:8000/docs
